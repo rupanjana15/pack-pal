@@ -147,6 +147,59 @@
   margin-left: auto;
 }
 
+.luggage-name {
+  min-width: 150px;
+}
+
+.luggage-name input {
+  width: min(260px, 100%);
+  margin-top: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 3px 6px;
+  background: transparent;
+  color: var(--green);
+  font: 700 22px "Fredoka";
+}
+
+.luggage-name input:hover,
+.luggage-name input:focus {
+  border-color: var(--line);
+  background: white;
+  outline: none;
+}
+
+.suitcase-form select {
+  min-width: 82px;
+  height: 38px;
+  border: 1px solid #bed2be;
+  border-radius: 10px;
+  background: white;
+  padding: 7px;
+  color: var(--ink);
+  font-size: 11px;
+  text-transform: none;
+}
+
+.suitcase-form label:nth-child(2) {
+  flex: 0 0 86px;
+}
+
+.suitcase-form label:nth-child(3) {
+  flex: 0 0 52px;
+}
+
+.custom-scene-suitcase.custom-scene-bag {
+  width: 58px;
+  height: 48px;
+  border-radius: 15px 15px 22px 22px;
+}
+
+.custom-scene-suitcase.custom-scene-bag .handle {
+  width: 34px;
+  left: 9px;
+}
+
 .luggage-controls button {
   border: 1px solid #cbd8ca;
   border-radius: 8px;

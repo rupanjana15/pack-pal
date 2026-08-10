@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 type Bag = string;
 type Item = { id: string; name: string; packed: boolean; bag: Bag };
 type Section = { id: string; title: string; icon: string; bag: Bag; items: Item[] };
-type Suitcase = { id: string; name: string; color: string };
+type Suitcase = { id: string; name: string; color: string; kind?: "bag" | "suitcase" };
 type Theme = "indigo" | "citrus" | "midnight";
 
 const starter: Section[] = [
@@ -54,11 +54,14 @@ export default function Home() {
   const [customSuitcases, setCustomSuitcases] = useState<Suitcase[]>([]);
   const [newSuitcase, setNewSuitcase] = useState("");
   const [newSuitcaseColor, setNewSuitcaseColor] = useState("#8fb8d8");
+  const [newLuggageKind, setNewLuggageKind] = useState<"bag" | "suitcase">("bag");
   const [route, setRoute] = useState({ departure: "India", destination: "Seattle" });
   const [backupStatus, setBackupStatus] = useState("");
   const [luggageOrder, setLuggageOrder] = useState<string[]>(["big", "small", "carry", "fanny"]);
   const [collapsedLuggage, setCollapsedLuggage] = useState<Record<string, boolean>>({});
   const [theme, setTheme] = useState<Theme>("indigo");
+  const [luggageNames, setLuggageNames] = useState<Record<string, string>>({});
+  const [deletedLuggage, setDeletedLuggage] = useState<string[]>([]);
 
   useEffect(() => {
     const saved = localStorage.getItem("pack-pal-list");
@@ -81,6 +84,10 @@ export default function Home() {
     if (savedCollapsed) { try { setCollapsedLuggage(JSON.parse(savedCollapsed)); } catch {} }
     const savedTheme = localStorage.getItem("pack-pal-theme") as Theme | null;
     if (savedTheme === "indigo" || savedTheme === "citrus" || savedTheme === "midnight") setTheme(savedTheme);
+    const savedNames = localStorage.getItem("pack-pal-luggage-names");
+    if (savedNames) { try { setLuggageNames(JSON.parse(savedNames)); } catch {} }
+    const savedDeleted = localStorage.getItem("pack-pal-deleted-luggage");
+    if (savedDeleted) { try { setDeletedLuggage(JSON.parse(savedDeleted)); } catch {} }
     setHydrated(true);
   }, []);
 
@@ -95,8 +102,10 @@ export default function Home() {
       localStorage.setItem("pack-pal-luggage-order", JSON.stringify(luggageOrder));
       localStorage.setItem("pack-pal-collapsed", JSON.stringify(collapsedLuggage));
       localStorage.setItem("pack-pal-theme", theme);
+      localStorage.setItem("pack-pal-luggage-names", JSON.stringify(luggageNames));
+      localStorage.setItem("pack-pal-deleted-luggage", JSON.stringify(deletedLuggage));
     }
-  }, [customSuitcases, route, luggageOrder, collapsedLuggage, theme, hydrated]);
+  }, [customSuitcases, route, luggageOrder, collapsedLuggage, theme, luggageNames, deletedLuggage, hydrated]);
 
   const items = useMemo(() => sections.flatMap((s) => s.items), [sections]);
   const packed = items.filter((item) => item.packed).length;
@@ -104,9 +113,9 @@ export default function Home() {
   const complete = items.length > 0 && packed === items.length;
   const carrySections = sections.filter((section) => section.bag === "carry");
   const extraCarrySections = carrySections.slice(2);
-  const availableLuggage = ["big", "small", "carry", "fanny", ...customSuitcases.map((suitcase) => suitcase.id)];
+  const availableLuggage = ["big", "small", "carry", "fanny", ...customSuitcases.map((suitcase) => suitcase.id)].filter((id) => !deletedLuggage.includes(id));
   const luggageIds = [...luggageOrder.filter((id) => availableLuggage.includes(id)), ...availableLuggage.filter((id) => !luggageOrder.includes(id))];
-  const getBagName = (bag: Bag) => bagNames[bag] ?? customSuitcases.find((suitcase) => suitcase.id === bag)?.name ?? "Suitcase";
+  const getBagName = (bag: Bag) => luggageNames[bag] ?? customSuitcases.find((suitcase) => suitcase.id === bag)?.name ?? bagNames[bag] ?? "Suitcase";
 
   function toggle(sectionId: string, itemId: string) {
     const item = sections.flatMap((s) => s.items).find((i) => i.id === itemId);
@@ -149,17 +158,23 @@ export default function Home() {
   function addSuitcase(event: FormEvent) {
     event.preventDefault();
     if (!newSuitcase.trim()) return;
-    const id = `suitcase-${crypto.randomUUID()}`;
-    setCustomSuitcases((all) => [...all, { id, name: newSuitcase.trim(), color: newSuitcaseColor }]);
+    const id = `luggage-${crypto.randomUUID()}`;
+    setCustomSuitcases((all) => [...all, { id, name: newSuitcase.trim(), color: newSuitcaseColor, kind: newLuggageKind }]);
     setLuggageOrder((order) => [...order, id]);
     setNewSections((values) => ({ ...values, [id]: "" }));
     setNewSuitcase("");
   }
 
   function removeSuitcase(id: string) {
+    if (!window.confirm(`Delete ${getBagName(id)} and all of its sections?`)) return;
     setCustomSuitcases((all) => all.filter((suitcase) => suitcase.id !== id));
+    if (!customSuitcases.some((suitcase) => suitcase.id === id)) setDeletedLuggage((all) => [...all, id]);
     setSections((all) => all.filter((section) => section.bag !== id));
     setLuggageOrder((order) => order.filter((bag) => bag !== id));
+  }
+
+  function renameLuggage(id: string, name: string) {
+    setLuggageNames((all) => ({ ...all, [id]: name }));
   }
 
   function moveLuggage(id: string, direction: -1 | 1) {
@@ -175,7 +190,7 @@ export default function Home() {
   }
 
   function exportBackup() {
-    const backup = { version: 2, exportedAt: new Date().toISOString(), sections, customSuitcases, route, luggageOrder, collapsedLuggage };
+    const backup = { version: 4, exportedAt: new Date().toISOString(), sections, customSuitcases, route, luggageOrder, collapsedLuggage, luggageNames, deletedLuggage };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -190,7 +205,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const backup = JSON.parse(await file.text()) as { sections?: Section[]; customSuitcases?: Suitcase[]; route?: { departure?: string; destination?: string }; luggageOrder?: string[]; collapsedLuggage?: Record<string, boolean> };
+      const backup = JSON.parse(await file.text()) as { sections?: Section[]; customSuitcases?: Suitcase[]; route?: { departure?: string; destination?: string }; luggageOrder?: string[]; collapsedLuggage?: Record<string, boolean>; luggageNames?: Record<string, string>; deletedLuggage?: string[] };
       if (!Array.isArray(backup.sections) || !backup.sections.every((section) => section && typeof section.id === "string" && typeof section.title === "string" && typeof section.bag === "string" && Array.isArray(section.items))) throw new Error("Invalid sections");
       if (!Array.isArray(backup.customSuitcases) || !backup.route || typeof backup.route.departure !== "string" || typeof backup.route.destination !== "string") throw new Error("Invalid backup");
       setSections(backup.sections);
@@ -198,6 +213,8 @@ export default function Home() {
       setRoute({ departure: backup.route.departure, destination: backup.route.destination });
       if (Array.isArray(backup.luggageOrder)) setLuggageOrder(backup.luggageOrder);
       if (backup.collapsedLuggage && typeof backup.collapsedLuggage === "object") setCollapsedLuggage(backup.collapsedLuggage);
+      if (backup.luggageNames && typeof backup.luggageNames === "object") setLuggageNames(backup.luggageNames);
+      if (Array.isArray(backup.deletedLuggage)) setDeletedLuggage(backup.deletedLuggage);
       setBackupStatus("Backup restored ✓");
     } catch {
       setBackupStatus("That file isn’t a valid Pack Pal backup.");
@@ -230,16 +247,16 @@ export default function Home() {
           <div className="america-map"><span>USA</span><i>📍</i><b>{route.destination}</b></div>
           {complete && <><div className="flight-path"/><div className="flying-plane">✈</div><div className="seattle-pin">📍 <b>{route.destination}!</b></div></>}
           <div className="boy"><div className="hair"/><div className="head">•‿•</div><div className="body"/><div className="legs"/></div>
-          <BagVisual type="big" label="1" count={items.filter((i) => i.bag === "big" && i.packed).length} total={items.filter((i) => i.bag === "big").length} />
-          <BagVisual type="small" label="2" count={items.filter((i) => i.bag === "small" && i.packed).length} total={items.filter((i) => i.bag === "small").length} />
-          <BagVisual type="carry" label="★" count={items.filter((i) => i.bag === "carry" && i.packed).length} total={items.filter((i) => i.bag === "carry").length} />
-          <BagVisual type="fanny" label="📄" count={items.filter((i) => i.bag === "fanny" && i.packed).length} total={items.filter((i) => i.bag === "fanny").length} />
+          {availableLuggage.includes("big") && <BagVisual type="big" label="1" count={items.filter((i) => i.bag === "big" && i.packed).length} total={items.filter((i) => i.bag === "big").length} />}
+          {availableLuggage.includes("small") && <BagVisual type="small" label="2" count={items.filter((i) => i.bag === "small" && i.packed).length} total={items.filter((i) => i.bag === "small").length} />}
+          {availableLuggage.includes("carry") && <BagVisual type="carry" label="★" count={items.filter((i) => i.bag === "carry" && i.packed).length} total={items.filter((i) => i.bag === "carry").length} />}
+          {availableLuggage.includes("fanny") && <BagVisual type="fanny" label="📄" count={items.filter((i) => i.bag === "fanny" && i.packed).length} total={items.filter((i) => i.bag === "fanny").length} />}
           {extraCarrySections.map((section, index) => {
             const sectionPacked = section.items.filter((item) => item.packed).length;
             const fill = section.items.length ? Math.round((sectionPacked / section.items.length) * 100) : 0;
             return <div className="extra-carry" key={section.id} style={{ "--extra-index": index, "--fill": `${fill}%` } as React.CSSProperties}><div className="handle"/><div className="bag-fill"/><b>＋</b></div>;
           })}
-          {customSuitcases.map((suitcase, index) => <div className="custom-scene-suitcase" key={suitcase.id} style={{ background: suitcase.color, "--custom-index": index } as React.CSSProperties}><div className="handle"/><b>{index + 3}</b></div>)}
+          {customSuitcases.map((suitcase, index) => <div className={`custom-scene-suitcase ${suitcase.kind === "bag" ? "custom-scene-bag" : ""}`} key={suitcase.id} style={{ background: suitcase.color, "--custom-index": index } as React.CSSProperties}><div className="handle"/><b>{suitcase.kind === "bag" ? "★" : index + 3}</b></div>)}
           {justPacked && <div className="flying-item">✨</div>}
           <p className="scene-caption">{complete ? `Wheels up — ${route.destination}, here we come!` : progress ? "Looking good! Keep packing." : "Ready when you are!"}</p>
         </div>
@@ -249,7 +266,7 @@ export default function Home() {
         <div className="section-heading"><div><p className="kicker">YOUR PACKING LIST</p><h2>Everything for the journey</h2></div><span>{items.length - packed} things left</span></div>
         <div className="luggage-groups">
           {luggageIds.map((bag) => <section className={`luggage-group luggage-${bag}`} key={bag} style={customSuitcases.some((suitcase) => suitcase.id === bag) ? { borderTopColor: customSuitcases.find((suitcase) => suitcase.id === bag)?.color } : undefined}>
-            <div className="luggage-heading"><span>{bag === "big" || bag === "small" || bag.startsWith("suitcase-") ? "🧳" : bag === "carry" ? "🎒" : "👝"}</span><div><p>PACKING INTO</p><h3>{getBagName(bag)}</h3></div><div className="luggage-controls"><button onClick={() => moveLuggage(bag, -1)} disabled={luggageIds.indexOf(bag) === 0} aria-label={`Move ${getBagName(bag)} up`}>↑</button><button onClick={() => moveLuggage(bag, 1)} disabled={luggageIds.indexOf(bag) === luggageIds.length - 1} aria-label={`Move ${getBagName(bag)} down`}>↓</button><button className="collapse-button" onClick={() => setCollapsedLuggage((all) => ({ ...all, [bag]: !all[bag] }))} aria-expanded={!collapsedLuggage[bag]}>{collapsedLuggage[bag] ? "Open" : "Close"}</button>{bag.startsWith("suitcase-") && <button className="delete-suitcase" onClick={() => removeSuitcase(bag)}>Delete</button>}</div></div>
+            <div className="luggage-heading"><span>{bag === "big" || bag === "small" || customSuitcases.find((item) => item.id === bag)?.kind !== "bag" && bag.startsWith("luggage-") ? "🧳" : bag === "carry" ? "🎒" : "👝"}</span><div className="luggage-name"><p>PACKING INTO</p><input value={getBagName(bag)} onChange={(event) => renameLuggage(bag, event.target.value)} aria-label={`Rename ${getBagName(bag)}`} /></div><div className="luggage-controls"><button onClick={() => moveLuggage(bag, -1)} disabled={luggageIds.indexOf(bag) === 0} aria-label={`Move ${getBagName(bag)} up`}>↑</button><button onClick={() => moveLuggage(bag, 1)} disabled={luggageIds.indexOf(bag) === luggageIds.length - 1} aria-label={`Move ${getBagName(bag)} down`}>↓</button><button className="collapse-button" onClick={() => setCollapsedLuggage((all) => ({ ...all, [bag]: !all[bag] }))} aria-expanded={!collapsedLuggage[bag]}>{collapsedLuggage[bag] ? "Open" : "Close"}</button><button className="delete-suitcase" onClick={() => removeSuitcase(bag)}>Delete</button></div></div>
             {!collapsedLuggage[bag] && <div className="lists-grid">
           {sections.filter((section) => section.bag === bag).map((section) => (
             <article className="list-card" key={section.id}>
@@ -282,9 +299,9 @@ export default function Home() {
         </div>
       </section>
       <section className="trip-tools">
-        <div><p className="kicker">REUSE PACK PAL</p><h2>Plan the next adventure</h2><p>Change the route or add as many full-size suitcases as you need.</p></div>
+        <div><p className="kicker">REUSE PACK PAL</p><h2>Plan the next adventure</h2><p>Change the route or add as many bags and suitcases as you need.</p></div>
         <form className="route-form" onSubmit={(event) => event.preventDefault()}><label>Departure<input value={route.departure} onChange={(event) => setRoute((value) => ({ ...value, departure: event.target.value }))}/></label><span>→</span><label>Destination<input value={route.destination} onChange={(event) => setRoute((value) => ({ ...value, destination: event.target.value }))}/></label></form>
-        <form className="suitcase-form" onSubmit={addSuitcase}><label>New suitcase name<input value={newSuitcase} onChange={(event) => setNewSuitcase(event.target.value)} placeholder="e.g. Winter suitcase"/></label><label>Colour<input type="color" value={newSuitcaseColor} onChange={(event) => setNewSuitcaseColor(event.target.value)}/></label><button type="submit">＋ Add suitcase</button></form>
+        <form className="suitcase-form" onSubmit={addSuitcase}><label>New luggage name<input value={newSuitcase} onChange={(event) => setNewSuitcase(event.target.value)} placeholder="e.g. Day bag"/></label><label>Type<select value={newLuggageKind} onChange={(event) => setNewLuggageKind(event.target.value as "bag" | "suitcase")}><option value="bag">Bag</option><option value="suitcase">Suitcase</option></select></label><label>Colour<input type="color" value={newSuitcaseColor} onChange={(event) => setNewSuitcaseColor(event.target.value)}/></label><button type="submit">＋ Add luggage</button></form>
       </section>
       <section className="backup-tools">
         <div><span>☁️</span><div><h2>Keep your packing data safe</h2><p>Download a private backup, then import it here whenever you need to restore Pack Pal.</p></div></div>
