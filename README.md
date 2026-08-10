@@ -1,6 +1,6 @@
 # Pack Pal
 
-An animated, editable packing list for a journey from India to Seattle.
+An animated, editable packing list for a journey from one place to another.
 
 ## Run locally
 
