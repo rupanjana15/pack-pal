@@ -6,6 +6,7 @@ type Bag = string;
 type Item = { id: string; name: string; packed: boolean; bag: Bag };
 type Section = { id: string; title: string; icon: string; bag: Bag; items: Item[] };
 type Suitcase = { id: string; name: string; color: string };
+type Theme = "indigo" | "citrus" | "midnight";
 
 const starter: Section[] = [
   { id: "big-clothes", title: "Clothes", icon: "👕", bag: "big", items: [
@@ -57,6 +58,7 @@ export default function Home() {
   const [backupStatus, setBackupStatus] = useState("");
   const [luggageOrder, setLuggageOrder] = useState<string[]>(["big", "small", "carry", "fanny"]);
   const [collapsedLuggage, setCollapsedLuggage] = useState<Record<string, boolean>>({});
+  const [theme, setTheme] = useState<Theme>("indigo");
 
   useEffect(() => {
     const saved = localStorage.getItem("pack-pal-list");
@@ -77,6 +79,8 @@ export default function Home() {
     if (savedOrder) { try { setLuggageOrder(JSON.parse(savedOrder)); } catch {} }
     const savedCollapsed = localStorage.getItem("pack-pal-collapsed");
     if (savedCollapsed) { try { setCollapsedLuggage(JSON.parse(savedCollapsed)); } catch {} }
+    const savedTheme = localStorage.getItem("pack-pal-theme") as Theme | null;
+    if (savedTheme === "indigo" || savedTheme === "citrus" || savedTheme === "midnight") setTheme(savedTheme);
     setHydrated(true);
   }, []);
 
@@ -90,8 +94,9 @@ export default function Home() {
       localStorage.setItem("pack-pal-route", JSON.stringify(route));
       localStorage.setItem("pack-pal-luggage-order", JSON.stringify(luggageOrder));
       localStorage.setItem("pack-pal-collapsed", JSON.stringify(collapsedLuggage));
+      localStorage.setItem("pack-pal-theme", theme);
     }
-  }, [customSuitcases, route, luggageOrder, collapsedLuggage, hydrated]);
+  }, [customSuitcases, route, luggageOrder, collapsedLuggage, theme, hydrated]);
 
   const items = useMemo(() => sections.flatMap((s) => s.items), [sections]);
   const packed = items.filter((item) => item.packed).length;
@@ -201,11 +206,11 @@ export default function Home() {
   }
 
   return (
-    <main className="app-shell">
+    <main className="app-shell" data-theme={theme}>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Pack Pal home"><span>✈</span> Pack Pal</a>
         <div className="route-pill"><span>🛫 {route.departure}</span><b>→</b><span>{route.destination} 🛬</span></div>
-        <p className="trip-date">Big adventure loading...</p>
+        <label className="theme-picker"><span>Palette</span><select value={theme} onChange={(event) => setTheme(event.target.value as Theme)} aria-label="Choose colour scheme"><option value="indigo">Indigo Journey</option><option value="citrus">Citrus Pop</option><option value="midnight">Midnight Flight</option></select></label>
       </header>
 
       <section className="hero" id="top">

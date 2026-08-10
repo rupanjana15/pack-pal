@@ -39,6 +39,96 @@
   display: none;
 }
 
+/* Clean rounded luggage fill — prevents rectangular overlays at 100%. */
+.bag .bag-fill,
+.extra-carry .bag-fill {
+  left: 4px;
+  bottom: 4px;
+  width: calc(100% - 8px);
+  max-height: calc(100% - 8px);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.bag-fanny .bag-fill {
+  border-radius: 8px 8px 18px 18px;
+}
+
+.app-shell[data-theme="indigo"] {
+  --cream: #f8f5e9;
+  --ink: #25234a;
+  --green: #343278;
+  --mint: #e2e0f0;
+  --orange: #e46f2f;
+  --yellow: #f0b429;
+  --pink: #d9898d;
+  --line: #d8d3c5;
+}
+
+.app-shell {
+  background: var(--cream);
+}
+
+.app-shell .topbar {
+  background: color-mix(in srgb, var(--cream) 92%, white);
+}
+
+.app-shell[data-theme="indigo"] .hero {
+  background: linear-gradient(110deg, #f5efda 0 44%, #b9b8dc 44%);
+}
+
+.app-shell[data-theme="citrus"] .hero {
+  background: linear-gradient(110deg, #fff7d1 0 44%, #b9db77 44%);
+}
+
+.app-shell[data-theme="midnight"] .hero {
+  background: linear-gradient(110deg, #e9e6dc 0 44%, #607490 44%);
+}
+
+.app-shell[data-theme="citrus"] {
+  --cream: #fffbed;
+  --ink: #294237;
+  --green: #347044;
+  --mint: #e2f0ba;
+  --orange: #ef6f2e;
+  --yellow: #f4c430;
+  --pink: #f29a63;
+  --line: #d8dfb9;
+}
+
+.app-shell[data-theme="midnight"] {
+  --cream: #edf0f4;
+  --ink: #172338;
+  --green: #284b70;
+  --mint: #d4e0e9;
+  --orange: #ef8354;
+  --yellow: #f2c14e;
+  --pink: #9c89b8;
+  --line: #c8d0da;
+}
+
+.theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.theme-picker select {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: white;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+}
+
 @media (max-width: 580px) {
   .flying-plane {
     font-size: 47px;
