@@ -1,0 +1,93 @@
+.flying-plane {
+  top: 25px;
+  left: 6%;
+  font-size: 47px;
+  filter: none;
+  animation: fly 4s ease-in-out infinite;
+}
+
+.flight-path {
+  width: 70%;
+  left: 8%;
+}
+
+.america-map {
+  top: 92px;
+  right: 2%;
+  bottom: auto;
+  z-index: 2;
+}
+
+.america-map b {
+  top: -32px;
+  left: 18%;
+  z-index: 3;
+  white-space: nowrap;
+}
+
+.america-map i {
+  top: 5%;
+  left: 23%;
+}
+
+.seattle-pin {
+  top: 48px;
+  right: 4%;
+}
+
+.india-map > b {
+  display: none;
+}
+
+@media (max-width: 580px) {
+  .flying-plane {
+    font-size: 47px;
+  }
+
+  .america-map {
+    top: 108px;
+    right: -8%;
+  }
+}
+
+.luggage-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.luggage-controls button {
+  border: 1px solid #cbd8ca;
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: white;
+  color: #2e6b4c;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.luggage-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.luggage-controls .collapse-button {
+  min-width: 50px;
+  background: #e6f1e6;
+}
+
+.luggage-group:has(.collapse-button[aria-expanded="false"]) {
+  padding-bottom: 18px;
+}
+
+@media (max-width: 580px) {
+  .luggage-heading {
+    flex-wrap: wrap;
+  }
+
+  .luggage-controls {
+    width: 100%;
+    margin-left: 60px;
+  }
+}
