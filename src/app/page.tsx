@@ -206,7 +206,7 @@ export default function Home() {
     if (!file) return;
     try {
       const backup = JSON.parse(await file.text()) as { sections?: Section[]; customSuitcases?: Suitcase[]; route?: { departure?: string; destination?: string }; luggageOrder?: string[]; collapsedLuggage?: Record<string, boolean>; luggageNames?: Record<string, string>; deletedLuggage?: string[] };
-      if (!Array.isArray(backup.sections) || !backup.sections.every((section) => section && typeof section.id === "string" && typeof section.title === "string" && typeof section.bag === "string" && Array.isArray(section.items))) throw new Error("Invalid sections");
+      if (!Array.isArray(backup.sections) || !backup.sections.every((section) => section && typeof section.id === "string" && typeof section.title === "string" && typeof section.bag === "string" && Array.isArray(section.items) && section.items.every((item) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.packed === "boolean" && typeof item.bag === "string"))) throw new Error("Invalid sections");
       if (!Array.isArray(backup.customSuitcases) || !backup.route || typeof backup.route.departure !== "string" || typeof backup.route.destination !== "string") throw new Error("Invalid backup");
       setSections(backup.sections);
       setCustomSuitcases(backup.customSuitcases);
@@ -284,9 +284,9 @@ export default function Home() {
               {addingTo === section.id ? (
                 <form className="add-form" onSubmit={(e) => addItem(e, section.id)}>
                   <input autoFocus value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="What are we packing?" aria-label="New item" />
-                  <div><button type="submit">Add item</button><button type="button" className="cancel" onClick={() => setAddingTo(null)}>Cancel</button></div>
+                  <div><button type="submit">Add item</button><button type="button" className="cancel" onClick={() => { setAddingTo(null); setNewItem(""); }}>Cancel</button></div>
                 </form>
-              ) : <button className="add-button" onClick={() => setAddingTo(section.id)}>＋ Add an item</button>}
+              ) : <button className="add-button" onClick={() => { setNewItem(""); setAddingTo(section.id); }}>＋ Add an item</button>}
             </article>
           ))}
               <form className="new-section-card inline-section-card" onSubmit={(event) => addSection(event, bag)}>
