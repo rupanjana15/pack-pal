@@ -177,6 +177,15 @@ export default function Home() {
     setLuggageNames((all) => ({ ...all, [id]: name }));
   }
 
+  function commitLuggageName(id: string) {
+    // An emptied name would leave the bag blank (and its controls unlabeled): fall back to the default.
+    setLuggageNames((all) => {
+      if (all[id] === undefined || all[id].trim()) return all;
+      const { [id]: _removed, ...rest } = all;
+      return rest;
+    });
+  }
+
   function moveLuggage(id: string, direction: -1 | 1) {
     setLuggageOrder((current) => {
       const normalized = [...current.filter((bag) => availableLuggage.includes(bag)), ...availableLuggage.filter((bag) => !current.includes(bag))];
@@ -266,7 +275,7 @@ export default function Home() {
         <div className="section-heading"><div><p className="kicker">YOUR PACKING LIST</p><h2>Everything for the journey</h2></div><span>{items.length - packed} things left</span></div>
         <div className="luggage-groups">
           {luggageIds.map((bag) => <section className={`luggage-group luggage-${bag}`} key={bag} style={customSuitcases.some((suitcase) => suitcase.id === bag) ? { borderTopColor: customSuitcases.find((suitcase) => suitcase.id === bag)?.color } : undefined}>
-            <div className="luggage-heading"><span>{bag === "big" || bag === "small" || customSuitcases.find((item) => item.id === bag)?.kind !== "bag" && bag.startsWith("luggage-") ? "🧳" : bag === "carry" ? "🎒" : "👝"}</span><div className="luggage-name"><p>PACKING INTO</p><input value={getBagName(bag)} onChange={(event) => renameLuggage(bag, event.target.value)} aria-label={`Rename ${getBagName(bag)}`} /></div><div className="luggage-controls"><button onClick={() => moveLuggage(bag, -1)} disabled={luggageIds.indexOf(bag) === 0} aria-label={`Move ${getBagName(bag)} up`}>↑</button><button onClick={() => moveLuggage(bag, 1)} disabled={luggageIds.indexOf(bag) === luggageIds.length - 1} aria-label={`Move ${getBagName(bag)} down`}>↓</button><button className="collapse-button" onClick={() => setCollapsedLuggage((all) => ({ ...all, [bag]: !all[bag] }))} aria-expanded={!collapsedLuggage[bag]}>{collapsedLuggage[bag] ? "Open" : "Close"}</button><button className="delete-suitcase" onClick={() => removeSuitcase(bag)}>Delete</button></div></div>
+            <div className="luggage-heading"><span>{bag === "big" || bag === "small" || customSuitcases.find((item) => item.id === bag)?.kind !== "bag" && bag.startsWith("luggage-") ? "🧳" : bag === "carry" ? "🎒" : "👝"}</span><div className="luggage-name"><p>PACKING INTO</p><input value={getBagName(bag)} onChange={(event) => renameLuggage(bag, event.target.value)} onBlur={() => commitLuggageName(bag)} aria-label={`Rename ${getBagName(bag)}`} /></div><div className="luggage-controls"><button onClick={() => moveLuggage(bag, -1)} disabled={luggageIds.indexOf(bag) === 0} aria-label={`Move ${getBagName(bag)} up`}>↑</button><button onClick={() => moveLuggage(bag, 1)} disabled={luggageIds.indexOf(bag) === luggageIds.length - 1} aria-label={`Move ${getBagName(bag)} down`}>↓</button><button className="collapse-button" onClick={() => setCollapsedLuggage((all) => ({ ...all, [bag]: !all[bag] }))} aria-expanded={!collapsedLuggage[bag]}>{collapsedLuggage[bag] ? "Open" : "Close"}</button><button className="delete-suitcase" onClick={() => removeSuitcase(bag)}>Delete</button></div></div>
             {!collapsedLuggage[bag] && <div className="lists-grid">
           {sections.filter((section) => section.bag === bag).map((section) => (
             <article className="list-card" key={section.id}>
