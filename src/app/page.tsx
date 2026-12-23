@@ -220,10 +220,11 @@ export default function Home() {
       setSections(backup.sections);
       setCustomSuitcases(backup.customSuitcases);
       setRoute({ departure: backup.route.departure, destination: backup.route.destination });
-      if (Array.isArray(backup.luggageOrder)) setLuggageOrder(backup.luggageOrder);
-      if (backup.collapsedLuggage && typeof backup.collapsedLuggage === "object") setCollapsedLuggage(backup.collapsedLuggage);
-      if (backup.luggageNames && typeof backup.luggageNames === "object") setLuggageNames(backup.luggageNames);
-      if (Array.isArray(backup.deletedLuggage)) setDeletedLuggage(backup.deletedLuggage);
+      // Fields missing from older backups reset to defaults so state from the current session (e.g. a deleted bag) doesn't leak into the restore.
+      setLuggageOrder(Array.isArray(backup.luggageOrder) ? backup.luggageOrder : ["big", "small", "carry", "fanny"]);
+      setCollapsedLuggage(backup.collapsedLuggage && typeof backup.collapsedLuggage === "object" ? backup.collapsedLuggage : {});
+      setLuggageNames(backup.luggageNames && typeof backup.luggageNames === "object" ? backup.luggageNames : {});
+      setDeletedLuggage(Array.isArray(backup.deletedLuggage) ? backup.deletedLuggage : []);
       setBackupStatus("Backup restored ✓");
     } catch {
       setBackupStatus("That file isn’t a valid Pack Pal backup.");
